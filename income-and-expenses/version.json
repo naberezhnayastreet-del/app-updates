@@ -1,7 +1,1 @@
-{
-  "app": "income-and-expenses",
-  "versionCode": 36,
-  "versionName": "1.8.1",
-  "apkUrl": "https://raw.githubusercontent.com/naberezhnayastreet-del/app-updates/main/income-and-expenses/income-and-expenses_1.8.1.apk",
-  "sha256": "a17adc530a595d548ec28e7d08567180aac52473749489bd0dac5d257c076d5e"
-}
+{"app":"income-and-expenses","versionCode":37,"versionName":"1.8.2","apkUrl":"https://raw.githubusercontent.com/naberezhnayastreet-del/app-updates/main/income-and-expenses/income-and-expenses_1.8.2.apk","sha256":"a1862cce7e51b469dc6c064b26b17a6811482aa60011340874334705ca8d5112","htmlUrl":"https://raw.githubusercontent.com/naberezhnayastreet-del/app-updates/main/income-and-expenses/income-and-expenses_1.8.2.html","htmlSha256":"71eadaba59eed664afb377dfc7b3aa04350da56f3a8497038f6e8456f7dff1fd"}
