@@ -1,11 +1,11 @@
 {
   "app": "qr-generator",
-  "versionCode": 23,
-  "versionName": "1.8",
-  "apkUrl": "https://raw.githubusercontent.com/naberezhnayastreet-del/app-updates/main/qr-generator/qr-generator_1.8.apk",
-  "sha256": "e9871ba2ea6bdfb48716be2b5a8d3cd3cda54deedff2d6241f71365ee6bc2be9",
-  "webUrl": "https://raw.githubusercontent.com/naberezhnayastreet-del/app-updates/main/qr-generator/qr-generator_1.8_web.html",
-  "webSha256": "15536c7de7722b0ab47225038d0ae15d1a97fe793f8d5f018a31d39e0dea521e",
-  "webN": 2495941,
-  "webH": "d86049a1"
+  "versionCode": 24,
+  "versionName": "1.9",
+  "apkUrl": "https://raw.githubusercontent.com/naberezhnayastreet-del/app-updates/main/qr-generator/qr-generator_1.9.apk",
+  "sha256": "529ea1a5dda8c4566602e7097964dec4f221597f5267dc751141546ab87d1c23",
+  "webUrl": "https://raw.githubusercontent.com/naberezhnayastreet-del/app-updates/main/qr-generator/qr-generator_1.9_web.html",
+  "webSha256": "289ce180255b321a96feaa04e8a8fdcab9e1ba5f4ff9134ade905e55fe327867",
+  "webN": 2495688,
+  "webH": "ed4ae6b1"
 }
