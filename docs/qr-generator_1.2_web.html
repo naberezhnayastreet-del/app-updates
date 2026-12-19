@@ -5,7 +5,7 @@
 <script>
 /* загрузчик обновлений: если скачана более новая версия — страница подменяется ею до запуска приложения */
 (function(){
-  window.QR_VER='0.9';window.QR_KIND='html';window.QR_DB='https://qr-generator-4f47e-default-rtdb.firebaseio.com';
+  window.QR_VER='1.2';window.QR_KIND='html';window.QR_DB='https://qr-generator-4f47e-default-rtdb.firebaseio.com';
   function cmp(a,b){var x=String(a).split('.'),y=String(b).split('.'),n=Math.max(x.length,y.length);for(var i=0;i<n;i++){var p=parseInt(x[i]||'0',10)||0,q=parseInt(y[i]||'0',10)||0;if(p!==q)return p>q?1:-1}return 0}
   function g(k){try{return localStorage.getItem(k)}catch(e){return null}}
   function s(k,v){try{localStorage.setItem(k,v)}catch(e){}}
@@ -40,7 +40,7 @@
 })();
 </script>
 
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>QR-генератор</title>
 <style>
 :root{
@@ -235,6 +235,59 @@ table.po{table-layout:auto;min-width:100%}
 #updBar{position:fixed;left:12px;right:12px;bottom:70px;z-index:40;background:#101820;color:#fff;border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:10px;box-shadow:0 6px 24px rgba(0,0,0,.4);font-size:15px}
 #updBar[hidden]{display:none}#updBar span{flex:1;font-weight:650}
 #updBar button{padding:8px 12px;font-size:14px;font-weight:700;border-radius:8px}
+
+/* ---- layout 1.1 ---- */
+html{scroll-padding-block-start:16px}
+.editor .field{margin-bottom:16px}
+.editor .sub{margin:0 0 8px}
+#tableWrap,#sWrap,#poWrap{overflow-x:auto;max-width:100%}
+td.nt{min-width:140px}
+.quick{margin-top:24px;padding-top:16px;border-top:1px solid var(--line)}
+.quick .slots{margin-top:0}
+.frame{width:min(236px,100%);height:auto;aspect-ratio:1/1}
+.btns,.toolbar{gap:12px}
+.selbar{gap:8px 24px}
+.selall input,.po-auto input{flex:none}
+.gt{min-width:0;text-align:start;overflow-wrap:anywhere}
+.gt .n{margin-inline-start:auto;flex:none}
+.gt .chev{flex:none}
+.tabs{padding-inline-start:6px;padding-inline-end:6px}
+th{text-align:start}
+td.c,th.c{padding-inline-end:0}
+td.num{text-align:end;padding-inline-end:2px}
+.kg th.n,.kg td.cnt,.po td.n,.po th.n{text-align:end}
+.kg td.mk{padding-inline-start:46px}
+.dupbadge{margin-inline-start:10px}
+button.link,.kg button.link{text-align:start}
+.ct{margin-inline-end:6px}
+.po-mode{margin-inline-start:6px}
+.gb{padding-inline:12px}
+.toast{left:50%;bottom:calc(22px + env(safe-area-inset-bottom));max-width:calc(100% - 24px)}
+.to-top{right:calc(22px + env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom))}
+#syncBtn{left:calc(14px + env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom))}
+#updBar{left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right));bottom:calc(70px + env(safe-area-inset-bottom))}
+[dir="rtl"] .to-top{right:auto;left:calc(22px + env(safe-area-inset-left))}
+[dir="rtl"] #syncBtn{left:auto;right:calc(14px + env(safe-area-inset-right))}
+.app{padding-inline:max(20px,env(safe-area-inset-left),env(safe-area-inset-right))}
+#syncBox .sy-help ol{padding-inline-start:18px}
+@media (max-width:880px){
+  .app{padding-block-start:20px}
+  .layout{gap:16px}
+}
+@media (max-width:640px){
+  .tabs{flex-wrap:wrap}
+  .tabs button{flex:1 1 calc(50% - 4px);border-bottom:1px solid var(--line);border-radius:8px}
+  .tabs button[aria-selected="true"]{margin-bottom:0}
+  #tabPo{flex:1 1 calc(50% - 4px)}
+  #pList,#pKg,#pSaved,#pPo{border-top-left-radius:6px;margin-top:8px}
+  .toolbar .search{flex-basis:100%}
+  .panel{padding:16px}
+}
+@media (max-width:400px){
+  .slots{grid-template-columns:minmax(0,1fr)}
+  .po-scanrow{flex-wrap:wrap}
+  .po-scanrow input{flex-basis:100%}
+}
 </style>
 </head>
 <body>
@@ -250,6 +303,15 @@ table.po{table-layout:auto;min-width:100%}
       <div class="field">
         <div class="row"><label for="text">Введите текст</label><span class="count" id="count">0 / 166</span></div>
         <textarea id="text" autocomplete="off" spellcheck="false"></textarea>
+      </div>
+      <p class="sub">Результат</p>
+      <div class="stage"><div class="frame" id="preview" aria-live="polite"><i></i></div></div>
+      <div class="btns">
+        <button class="primary" id="save" disabled>Сохранить данные</button>
+        <button id="saveNew" hidden disabled>Добавить как новый</button>
+        <button id="reset">Очистить</button>
+      </div>
+      <div class="quick" aria-label="Быстрые значения">
         <div class="slots">
           <div class="slot">
             <button type="button" id="btnOp">Оператор</button>
@@ -261,13 +323,6 @@ table.po{table-layout:auto;min-width:100%}
           </div>
         </div>
         <p class="slots-hint">Впишите значение под кнопкой — оно сохранится. Кнопка создаёт код из этого значения.</p>
-      </div>
-      <p class="sub">Результат</p>
-      <div class="stage"><div class="frame" id="preview" aria-live="polite"><i></i></div></div>
-      <div class="btns">
-        <button class="primary" id="save" disabled>Сохранить данные</button>
-        <button id="saveNew" hidden disabled>Добавить как новый</button>
-        <button id="reset">Очистить</button>
       </div>
     </section>
 
@@ -2914,7 +2969,7 @@ function revealSaved(id){
   renderSaved();
   if(window.qrShowTab)window.qrShowTab('saved');
   var tr=[].slice.call(el.sWrap.querySelectorAll('tr[data-id]')).filter(function(r){return r.dataset.id===id})[0];
-  if(tr&&tr.scrollIntoView)tr.scrollIntoView({block:'nearest',behavior:'smooth'});
+  if(tr&&tr.scrollIntoView){tr.scrollIntoView({block:'center'});setTimeout(function(){var r=tr.getBoundingClientRect();if(r.top<0||r.bottom>window.innerHeight)tr.scrollIntoView({block:'center'})},120)}
 }
 el.text.addEventListener('input',function(){
   var v=clip(el.text.value);if(v!==el.text.value)el.text.value=v;renderEditor();
@@ -4237,12 +4292,43 @@ idbGet('kgu').then(function(a){
     }
     b.firstChild.textContent='Доступна версия '+v;b.hidden=false;
   }
-  function check(manual){
-    if(busy)return Promise.resolve();
-    busy=true;if(manual)msg('Проверяю…');
+  /* ---- основной канал: GitHub (app-updates/qr-generator), запасной: Firebase ---- */
+  var GH='https://raw.githubusercontent.com/naberezhnayastreet-del/app-updates/main/qr-generator-html/';
+  function ghFetch(url,asText){
+    var ctl=window.AbortController?new AbortController():null,t=setTimeout(function(){if(ctl)ctl.abort()},60000);
+    var u=asText?url:url+(url.indexOf('?')<0?'?t='+Date.now():'');
+    return fetch(u,{cache:'no-store',signal:ctl?ctl.signal:undefined}).then(function(x){clearTimeout(t);if(!x.ok)throw new Error('http '+x.status);return asText?x.text():x.json()},function(e){clearTimeout(t);throw e});
+  }
+  function sha256(code){
+    try{
+      if(window.crypto&&crypto.subtle&&window.TextEncoder)return crypto.subtle.digest('SHA-256',new TextEncoder().encode(code)).then(function(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return ('0'+x.toString(16)).slice(-2)}).join('')});
+    }catch(e){}
+    return Promise.resolve(null);
+  }
+  function applyUpd(rv,code){
+    return idbSet('appupdate',{v:rv,code:code}).then(function(){
+      s('qr-upd-ver',rv);bar(rv);msg('Версия '+rv+' скачана — применится при следующем запуске');
+    });
+  }
+  function viaGH(manual,top,have){
+    return ghFetch(GH+'version.json',false).then(function(o){
+      if(!o||typeof o.versionName!=='string'||typeof o.webUrl!=='string'||o.webUrl.indexOf(GH)!==0)throw new Error('bad version.json');
+      var rv=o.versionName;
+      if(cmp(rv,top)<=0){msg(manual?'У вас последняя версия':'');if(have&&cmp(have,VER)>0)bar(have);return}
+      if(rv===g('qr-upd-bad')){msg(manual?'Версия '+rv+' не запустилась на этом устройстве — ждём следующую':'');return}
+      msg('Скачиваю версию '+rv+'…');
+      return ghFetch(o.webUrl,true).then(function(code){
+        if(o.webN!==code.length||o.webH!==fnv(code))throw new Error('bad payload');
+        return sha256(code).then(function(hx){
+          if(hx&&o.webSha256&&hx!==o.webSha256)throw new Error('bad sha256');
+          return applyUpd(rv,code);
+        });
+      });
+    });
+  }
+  function viaFB(manual,top,have){
     return getJSON('/app/'+KIND+'/v.json').then(function(rv){
       if(typeof rv!=='string'){msg(manual?'Обновлений нет':'');return}
-      var have=g('qr-upd-ver'),top=(have&&cmp(have,VER)>0)?have:VER;
       if(cmp(rv,top)<=0){msg(manual?'У вас последняя версия':'');if(have&&cmp(have,VER)>0)bar(have);return}
       if(rv===g('qr-upd-bad')){msg(manual?'Версия '+rv+' не запустилась на этом устройстве — ждём следующую':'');return}
       msg('Скачиваю версию '+rv+'…');
@@ -4250,12 +4336,17 @@ idbGet('kgu').then(function(a){
         if(!o||o.v!==rv)throw new Error('bad payload');
         return (typeof o.z==='string'?unz(o.z):Promise.resolve(o.code)).then(function(code){
           if(typeof code!=='string'||o.n!==code.length||o.h!==fnv(code))throw new Error('bad payload');
-          return idbSet('appupdate',{v:rv,code:code}).then(function(){
-            s('qr-upd-ver',rv);bar(rv);msg('Версия '+rv+' скачана — применится при следующем запуске');
-          });
+          return applyUpd(rv,code);
         });
       });
-    }).catch(function(){msg(manual?'Не удалось проверить обновления':'')}).then(function(){busy=false});
+    });
+  }
+  function check(manual){
+    if(busy)return Promise.resolve();
+    busy=true;if(manual)msg('Проверяю…');
+    var have=g('qr-upd-ver'),top=(have&&cmp(have,VER)>0)?have:VER;
+    return viaGH(manual,top,have).catch(function(){return viaFB(manual,top,have)})
+      .catch(function(){msg(manual?'Не удалось проверить обновления':'')}).then(function(){busy=false});
   }
   window.qrCheckUpdate=check;
   var vv=document.getElementById('upVer');if(vv)vv.textContent='Версия '+VER+(KIND==='apk'?' (приложение)':(KIND==='exe'?' (Windows)':' (HTML)'));
