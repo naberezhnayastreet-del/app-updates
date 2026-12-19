@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Приложения</title>
+<style>
+:root {
+  --bg: #f5f6f8;
+  --card: #ffffff;
+  --text: #1d2330;
+  --muted: #6b7385;
+  --accent: #4f46e5;
+  --border: #e3e6ee;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1218;
+    --card: #181c26;
+    --text: #e8ebf2;
+    --muted: #9aa3b5;
+    --accent: #8b85ff;
+    --border: #262c3a;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1218;
+  --card: #181c26;
+  --text: #e8ebf2;
+  --muted: #9aa3b5;
+  --accent: #8b85ff;
+  --border: #262c3a;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+main {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 24px 16px 40px;
+}
+h1 { font-size: 22px; margin: 8px 0 4px; }
+p.lead { color: var(--muted); margin: 0 0 20px; font-size: 14px; }
+.app {
+  display: block;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 12px;
+  color: inherit;
+  text-decoration: none;
+}
+.app:hover, .app:focus-visible { border-color: var(--accent); outline: none; }
+.app .row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.app h2 { font-size: 18px; margin: 0; }
+.ver { color: var(--accent); font-weight: 600; white-space: nowrap; }
+.app p { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+.app .open { display: inline-block; margin-top: 10px; color: var(--accent); font-size: 14px; font-weight: 600; }
+footer { color: var(--muted); font-size: 13px; margin-top: 24px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Приложения</h1>
+  <p class="lead">Здесь всегда актуальные HTML-версии. Открой нужную — она работает в браузере и использует общие данные.</p>
+
+  <a class="app" href="qr-generator_0.9.html">
+    <div class="row"><h2>QR-генератор</h2><span class="ver">0.9</span></div>
+    <p>Офлайн QR-генератор: списки КГУ/КИТУ, сохранённые данные, КГУ И МАРКИ.</p>
+    <span class="open">Открыть →</span>
+  </a>
+
+  <a class="app" href="grafik_0.8.2.html">
+    <div class="row"><h2>Календарь смен</h2><span class="ver">0.8.2</span></div>
+    <p>Смены, календарь и погода.</p>
+    <span class="open">Открыть →</span>
+  </a>
+
+  <a class="app" href="Учет_доходов_и_расходов_1.8.1.html">
+    <div class="row"><h2>Учёт доходов и расходов</h2><span class="ver">1.8.1</span></div>
+    <p>Доходы, постоянные расходы, ипотека и итоги по годам.</p>
+    <span class="open">Открыть →</span>
+  </a>
+
+  <footer>Мобильные приложения (APK) и Windows-версия (EXE) обновляются отдельно, как и раньше.</footer>
+</main>
+</body>
+</html>
