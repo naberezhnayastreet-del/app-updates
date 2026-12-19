@@ -261,67 +261,17 @@ svg .col:focus-visible .mk{stroke:var(--accent);stroke-width:2}
 <script>
 "use strict";
 /* ───────── Данные по умолчанию (история из таблицы + расчётные листы) ───────── */
+/* Публичная сборка: личных данных нет, всё подтягивается из облака после входа. */
 const SEED = {
   v: 1,
   sections: [
     {id:'inc', name:'Доходы', type:'income', items:[
       {id:'adv', name:'Аванс', required:true},
-      {id:'zp', name:'ЗП', required:true},
-      {id:'bonus', name:'Премия', required:true}]},
-    {id:'rent', name:'Квартплата', type:'expense', items:[
-      {id:'tszh', name:'ТСЖ «Кирова 33»', required:true},
-      {id:'dek', name:'ДЭК электроэнергия', hint:'в квитанции также вывоз мусора (ПЭО)', required:true},
-      {id:'vod', name:'КГУП «Прим. водоканал»', required:true},
-      {id:'sad', name:'Садик', required:true, from:'2026-08'},
-      {id:'peo', name:'ПЭО (вывоз мусора) — отдельная строка до объединения с ДЭК', archived:true}]},
-    {id:'loan', name:'Кредиты', type:'expense', items:[
-      {id:'ipa', name:'Ипотека — с аванса', required:true, prefill:true},
-      {id:'ipz', name:'Ипотека — с ЗП', required:true, prefill:true, from:'2025-10'}]},
-    {id:'comm', name:'Подписки', type:'expense', items:[
-      {id:'net', name:'Интернет', required:true, prefill:true, from:'2026-10'},
-      {id:'tv', name:'ТВ', required:true, prefill:true, from:'2026-10'},
-      {id:'vpn', name:'VPN', required:true, prefill:true, from:'2026-10'},
-      {id:'srv', name:'Сервер', required:true, prefill:true, from:'2026-10'},
-      {id:'ai', name:'ИИ', required:true, prefill:true, from:'2026-10'},
-      {id:'yandex', name:'Яндекс — годовая подписка', required:true, onlyMonth:12, day:23, from:'2026-12', date:'2026-12-23'},
-      {id:'av', name:'Антивирус — годовая подписка', required:true, onlyMonth:2, day:16, from:'2027-02', date:'2027-02-16'},
-      {id:'lump', name:'Интернет / ТВ / подписки — общая сумма (до разбивки)', archived:true}]},
-    {id:'phone', name:'Телефоны', type:'expense', items:[
-      {id:'pm', name:'Мой', required:true, prefill:true, from:'2026-10'},
-      {id:'pa', name:'Анин', required:true, prefill:true, from:'2026-10'},
-      {id:'ps', name:'Сашин', required:true, prefill:true, from:'2026-10'},
-      {id:'pc', name:'Машина', required:true, prefill:true, from:'2026-10'},
-      {id:'lump2', name:'Телефоны — общая сумма (до разбивки)', archived:true}]},
-    {id:'other', name:'Прочее', type:'expense', items:[
-      {id:'train', name:'Тренировки', archived:true}]}
+      {id:'zp', name:'ЗП', required:true}]},
+    {id:'exp', name:'Расходы', type:'expense', items:[]}
   ],
-  meters: [
-    {id:'el', name:'Электроэнергия', unit:'кВт·ч', link:'dek'},
-    {id:'wc', name:'Холодная вода', unit:'м³', link:'vod'}
-  ],
-  months: {
-    '2025-08':{vals:{tszh:2554.18,dek:1364.84,vod:693.89,peo:263.28,adv:0,zp:55475.46,bonus:21749,lump:700,lump2:170,train:5000,ipa:22000}},
-    '2025-09':{vals:{tszh:2708.36,dek:3325.08,vod:263.28,peo:785.63,adv:37512.71,zp:35583.45,bonus:21749,lump:700,lump2:780,ipa:22000},
-      note:'В таблице итог расходов не включал квартплату — теперь она учтена.'},
-    '2025-10':{vals:{tszh:2768.54,dek:3206.34,vod:727.37,peo:526.36,adv:39089.04,zp:41017.32,bonus:21749,lump:700,lump2:943,ipa:22000,ipz:20000}},
-    '2025-11':{vals:{tszh:3134.02,dek:5051.74,vod:684.13,peo:263.28,adv:41017.32,zp:36196.63,bonus:21749,lump:1300,lump2:1106,ipa:22000,ipz:20000}},
-    '2025-12':{vals:{tszh:4598.97,dek:5294.82,vod:784.01,adv:36196.61,zp:36583.45,bonus:21749,lump:3199,lump2:780,ipa:22000,ipz:20000},
-      note:'В таблице месяц был подписан «Декабрь 2026» — исправлено на 2025.'},
-    '2026-01':{vals:{tszh:4863.29,dek:6313.53,vod:674.84,peo:263.28,adv:58019.88,zp:14374.37,bonus:16808.19,lump:750,lump2:959,ipa:22000,ipz:20000}},
-    '2026-02':{vals:{tszh:4909.31,dek:9042.48,vod:850.18,peo:263.38,adv:41017.32,zp:33654.15,bonus:21750,lump:1200,lump2:1609,ipa:22000,ipz:20000}},
-    '2026-03':{vals:{tszh:4900.11,dek:5649.75,vod:1031.97,peo:263.38,adv:41017.31,zp:41017.34,bonus:21750,lump:2000,lump2:1849,ipa:22000,ipz:20000}},
-    '2026-04':{vals:{tszh:4739.04,dek:1725.15,vod:413.23,peo:263.38,adv:36197.61,zp:36196.64,bonus:21750,lump:700,lump2:1609,ipa:22000,ipz:20000},
-      note:'ПЭО 263,38 в таблице не входило в итог квартплаты — теперь учтено.'},
-    '2026-05':{vals:{dek:2241.30,vod:867.78,adv:50658.72,zp:41017.32,bonus:21749,lump:1283,lump2:1870.70,ipa:22000,ipz:22000},
-      note:'ТСЖ в таблице не заполнено — внесите сумму. Ипотека в таблице 44 000 — разбита 22 000 + 22 000. Премия по расчётному листку 21 749.'},
-    '2026-06':{vals:{tszh:9109.92,vod:247.89,dek:1672.23,adv:41017.32,zp:37511.72,bonus:21750.01,lump:1200,lump2:1430,ipa:22000,ipz:20000},
-      note:'В таблице итог квартплаты был 0 — исправлен. Суммы по расчётным листкам (копейки выровнены).'},
-    '2026-07':{vals:{tszh:4481.21,vod:578.41,dek:2481.13,adv:35583.44,zp:41017.32,bonus:21750.01,lump:1000,lump2:1605,ipa:22000,ipz:20000}},
-    '2026-08':{vals:{tszh:4421.62,vod:826.30,dek:2755.68,sad:3345.12,adv:39089.04,zp:41017.32,bonus:21750,lump:1300,lump2:1659,ipa:22000,ipz:20000}},
-    '2026-09':{vals:{tszh:6147.96,vod:826.30,dek:2681.28,sad:3345.12,adv:41017.32,zp:41017.32,bonus:21750,lump:1300,lump2:1659,ipa:22000,ipz:20000},
-      note:'Аванс по расчётному листку от 15.09 — 41 017,32 (в таблице стояло 39 089,04). ЗП и премия — как в таблице: листка за 30.09 пока нет.'},
-    '2026-10':{vals:{ipa:22000,ipz:20000}}
-  },
+  meters: [],
+  months: {},
   lastBackup:null
 };
 
@@ -361,7 +311,7 @@ const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 function parseNum(t){const s=String(t).replace(/[\s ₽]/g,'').replace(',','.');if(s==='')return null;if(!/^-?\d*\.?\d+$/.test(s))return NaN;return Math.round(parseFloat(s)*100)/100}
 
-const VERSION='1.8.1';
+const VERSION='1.8.2';
 const THKEY='budget-theme-v1';
 function getTheme(){try{const t=localStorage.getItem(THKEY);return t==='light'||t==='dark'?t:'auto'}catch(e){return 'auto'}}
 function setTheme(t){
@@ -397,11 +347,9 @@ function remaining(d){const t=today0();if(d.getTime()===t.getTime())return 'се
   const r=months+(rem>=15?1:0);return (rem>0?'≈ ':'')+r+' '+pl(r,'месяц','месяца','месяцев')}
 /* ───────── Ипотека: данные и мелкие помощники (нужны до первой загрузки) ───────── */
 /* строки до 17.11.2026 восстановлены по условиям кредита и трём досрочным погашениям; итоги и остаток — по данным банка */
-const MORT_HIST=[{"t":"p","d":"2023-10-17","pay":41022.0,"int":25606.79,"pr":15415.21,"bal":8154584.79},{"t":"p","d":"2023-11-17","pay":41022.0,"int":30473.57,"pr":10548.43,"bal":8144036.36},{"t":"p","d":"2023-12-17","pay":41022.0,"int":29452.41,"pr":11569.59,"bal":8132466.77},{"t":"p","d":"2024-01-17","pay":41022.0,"int":30345.38,"pr":10676.62,"bal":8121790.15},{"t":"p","d":"2024-02-17","pay":41022.0,"int":30268.09,"pr":10753.91,"bal":8111036.24},{"t":"p","d":"2024-03-17","pay":41022.0,"int":28277.82,"pr":12744.18,"bal":8098292.06},{"t":"p","d":"2024-04-17","pay":41022.0,"int":30180.52,"pr":10841.48,"bal":8087450.58},{"t":"p","d":"2024-05-17","pay":41022.0,"int":29167.85,"pr":11854.15,"bal":8075596.43},{"t":"p","d":"2024-06-17","pay":41022.0,"int":30095.94,"pr":10926.06,"bal":8064670.37},{"t":"p","d":"2024-07-17","pay":41022.0,"int":29085.7,"pr":11936.3,"bal":8052734.07},{"t":"e","d":"2024-08-02","pay":833024.74,"int":0,"pr":833024.74,"bal":7219709.33},{"t":"p","d":"2024-08-17","pay":41022.0,"int":28508.56,"pr":12513.44,"bal":7207195.89},{"t":"p","d":"2024-09-17","pay":41022.0,"int":26859.6,"pr":14162.4,"bal":7193033.49},{"t":"p","d":"2024-10-17","pay":41022.0,"int":25942.09,"pr":15079.91,"bal":7177953.58},{"t":"p","d":"2024-11-17","pay":41022.0,"int":26750.62,"pr":14271.38,"bal":7163682.2},{"t":"p","d":"2024-12-17","pay":41022.0,"int":25836.23,"pr":15185.77,"bal":7148496.43},{"t":"p","d":"2025-01-17","pay":41022.0,"int":26680.87,"pr":14341.13,"bal":7134155.3},{"t":"p","d":"2025-02-17","pay":41022.0,"int":26660.24,"pr":14361.76,"bal":7119793.54},{"t":"p","d":"2025-03-17","pay":41022.0,"int":24031.74,"pr":16990.26,"bal":7102803.28},{"t":"p","d":"2025-04-17","pay":41022.0,"int":26543.08,"pr":14478.92,"bal":7088324.36},{"t":"p","d":"2025-05-17","pay":41022.0,"int":25634.49,"pr":15387.51,"bal":7072936.85},{"t":"p","d":"2025-06-17","pay":41022.0,"int":26431.47,"pr":14590.53,"bal":7058346.32},{"t":"p","d":"2025-07-17","pay":41022.0,"int":25526.07,"pr":15495.93,"bal":7042850.39},{"t":"pe","d":"2025-08-18","pay":290867.17,"int":26319.04,"pr":264548.13,"bal":6778302.26},{"t":"p","d":"2025-09-17","pay":41022.0,"int":25330.42,"pr":15691.58,"bal":6762610.68},{"t":"p","d":"2025-10-17","pay":41022.0,"int":24456.56,"pr":16565.44,"bal":6746045.24},{"t":"p","d":"2025-11-17","pay":41022.0,"int":25209.88,"pr":15812.12,"bal":6730233.12},{"t":"p","d":"2025-12-17","pay":41022.0,"int":24339.47,"pr":16682.53,"bal":6713550.59},{"t":"pe","d":"2026-01-16","pay":141022.0,"int":25076.39,"pr":115945.61,"bal":6597604.98},{"t":"p","d":"2026-02-17","pay":41022.0,"int":24655.16,"pr":16366.84,"bal":6581238.14},{"t":"p","d":"2026-03-17","pay":41022.0,"int":22213.93,"pr":18808.07,"bal":6562430.07},{"t":"p","d":"2026-04-17","pay":41022.0,"int":24523.71,"pr":16498.29,"bal":6545931.78},{"t":"p","d":"2026-05-17","pay":41022.0,"int":23672.96,"pr":17349.04,"bal":6528582.74},{"t":"p","d":"2026-06-17","pay":41022.0,"int":24397.22,"pr":16624.78,"bal":6511957.96},{"t":"p","d":"2026-07-17","pay":41022.0,"int":23550.09,"pr":17471.91,"bal":6494486.05},{"t":"p","d":"2026-08-17","pay":41022.0,"int":24269.81,"pr":16752.19,"bal":6477733.86},{"t":"p","d":"2026-09-17","pay":41022.0,"int":24207.2,"pr":16814.8,"bal":6460919.06},{"t":"p","d":"2026-10-17","pay":41022.0,"int":23365.52,"pr":17656.48,"bal":6443262.58},{"t":"p","d":"2026-11-17","pay":41022.0,"int":24078.38,"pr":16943.62,"bal":6426318.96}];
-function mortSeed(){return {loan:{no:'0058-01028/ИКР-23РБ',date:'2023-09-21',amount:8170000,rate:4.4,pay:41022,day:17},
-  anchor:{date:'2026-11-17',bal:6401408.83,paid:{total:2766390.08,pr:1768591.17,int:997798.91},end:'2046-03-19'},
-  hist:JSON.parse(JSON.stringify(MORT_HIST)),early:[],conf:{},
-  sav:{base:124463.92,baseDate:'2026-11-21',inc:{},from:'2026-12',contrib:{}}}}
+const MORT_HIST=[];
+function mortSeed(){return {loan:{},anchor:null,hist:[],early:[],conf:{},sav:{base:0,baseDate:'',inc:{},from:'2026-12',contrib:{}}}}
+const mortReady=M=>!!(M&&M.anchor&&M.loan&&M.loan.amount>0&&M.loan.pay>0);
 function mortFix(m){const d=mortSeed();for(const k of Object.keys(d))if(m[k]==null)m[k]=d[k];
   if(!Array.isArray(m.early))m.early=[];if(!m.conf||typeof m.conf!=='object')m.conf={};
   if(!m.sav||typeof m.sav!=='object')m.sav=d.sav;if(!m.sav.inc||typeof m.sav.inc!=='object')m.sav.inc={};if(!m.sav.contrib||typeof m.sav.contrib!=='object')m.sav.contrib={};
@@ -458,7 +406,7 @@ function migrate(o){
   o.years=o.years||[];
   if(!o.gone||typeof o.gone!=='object'||Array.isArray(o.gone))o.gone={};
   return o}
-const fresh=()=>migrate(JSON.parse(JSON.stringify(SEED)));
+const fresh=()=>{const o=migrate(JSON.parse(JSON.stringify(SEED)));const d=new Date();const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');if(!Object.keys(o.months).length)o.months[k]={vals:{}};return o};
 
 /* ───────── Облако (Firebase Realtime Database) и обновления ───────── */
 const CKEY='budget-cloud-v1',TOKKEY='budget-cloud-tok',UKEY='budget-upd-v1',BAKKEY='budget-losing-backup';
@@ -480,6 +428,7 @@ if(!U.url||/firebaseio\.com|firebasedatabase\.app/i.test(U.url)){U.url=UPD_URL;s
 const fmtClock=ts=>{const d=new Date(ts);return pad2(d.getHours())+':'+pad2(d.getMinutes())};
 function syncStatus(m){lastSyncMsg=m;const el=$('#syncst');if(el)el.textContent=m}
 function updStatus(m){lastUpdMsg=m;const el=$('#updst');if(el)el.textContent=m}
+function verCmp(a,b){const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0}
 function appVersion(){try{return JSON.parse(AndroidBridge.appVersion())}catch(e){return {code:0,name:'?'}}}
 async function fbToken(){
   if(!C.key)throw new Error('не задан API-ключ');
@@ -537,6 +486,14 @@ async function cloudBackup(state,force){
 function mergeMonths(base,other){let n=0;const g=base.gone||{};
   for(const k of Object.keys(other.months||{}))if(!base.months[k]&&!g[k]){base.months[k]=JSON.parse(JSON.stringify(other.months[k]));n++}
   base.gone=Object.assign({},other.gone||{},base.gone||{});return n}
+/* Защита показаний: если в одной копии у месяца показаний нет совсем, а в другой есть — вернуть их (ничего не стирается целиком). */
+function guardReadings(base,other){let n=0;
+  for(const k of Object.keys(other.months||{})){const om=other.months[k],bm=base.months[k];
+    if(!bm||!om||!om.meters||typeof om.meters!=='object')continue;
+    if(!Object.keys(om.meters).length)continue;
+    if(!bm.meters||!Object.keys(bm.meters).length){bm.meters=JSON.parse(JSON.stringify(om.meters));n++}}
+  const base_m=base.meters||[];for(const m of other.meters||[]){const b=base_m.find(x=>x.id===m.id);if(b&&m.link&&!b.link){b.link=m.link;if(m.mirror&&!b.mirror)b.mirror=m.mirror}}
+  return n}
 /* первое подключение: ещё и дозаполнить пустые значения, разделы, строки и счётчики */
 function mergeFill(base,other){let n=mergeMonths(base,other);
   for(const k of Object.keys(base.months)){const o=(other.months||{})[k];if(!o)continue;const b=base.months[k];
@@ -558,6 +515,10 @@ async function syncNow(silent){
     const first=C.joined!==C.room;
     let msg='',warn='';
     const tryBak=async(force)=>{try{await cloudBackup(rem,force)}catch(e){warn=' ('+e.message+')'}};
+    if(!valid&&first){
+      if(silent){syncStatus('Комнаты «'+C.room+'» в облаке нет. Нажмите «Синхронизировать», чтобы создать её, или проверьте регистр букв в коде семьи.');return}
+      if(!confirm('Комнаты «'+C.room+'» в облаке нет.\nСоздать новую и загрузить в неё данные этого устройства?\n\nЕсли вы хотели подключиться к существующей комнате — отмените и проверьте регистр букв в коде семьи.')){syncStatus('Отменено: комнаты «'+C.room+'» в облаке нет.');return}
+    }
     if(!valid){
       await cloudPush();msg='Отправлено в облако в '+fmtClock(Date.now());
     }else if(isSeed||ru>lu){
@@ -565,13 +526,15 @@ async function syncNow(silent){
       const loc=S,wasSeed=isSeed;
       if(!wasSeed)backupLocal();
       applyingRemote=true;S=migrate(rem);if(!S.years)S.years=[];save();applyingRemote=false;isSeed=false;
-      const n=wasSeed?0:(first?mergeFill(S,loc):mergeMonths(S,loc));
+      let n=wasSeed?0:(first?mergeFill(S,loc):mergeMonths(S,loc));
+      const rr=wasSeed?0:guardReadings(S,loc);n+=rr;if(rr>0)warn=' (возвращены показания счётчиков: '+rr+' мес.)';
       if(n>0){save();await tryBak(true);await cloudPush();msg='Данные объединены с облаком в '+fmtClock(Date.now())}
       else msg='Загружено из облака в '+fmtClock(Date.now());
       cur=pickInitial();render();
     }else if(lu>ru){
       /* наши данные новее — но сначала подтягиваем то, чего у нас нет, и делаем копию облака */
-      const n=first?mergeFill(S,rem):mergeMonths(S,rem);
+      let n=first?mergeFill(S,rem):mergeMonths(S,rem);
+      const rr=guardReadings(S,rem);n+=rr;if(rr>0)warn=' (возвращены показания счётчиков: '+rr+' мес.)';
       if(n>0)save();
       await tryBak(first||n>0);
       await cloudPush();msg='Отправлено в облако в '+fmtClock(Date.now());
@@ -584,6 +547,23 @@ async function syncNow(silent){
     syncStatus(msg+warn);
   }catch(e){applyingRemote=false;syncStatus('Ошибка: '+e.message);if(!silent)alert('Ошибка синхронизации: '+e.message)}
   if(!silent&&view==='data')render();
+}
+async function downloadHtml(){
+  if(!updInfo||!updInfo.htmlUrl)return;
+  updStatus('Загрузка…');
+  try{
+    const r=await fetch(updInfo.htmlUrl+'?t='+Date.now(),{cache:'no-store'});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const buf=await r.arrayBuffer();
+    if(updInfo.htmlSha256&&window.crypto&&crypto.subtle){
+      const h=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buf))).map(b=>b.toString(16).padStart(2,'0')).join('');
+      if(h!==updInfo.htmlSha256)throw new Error('контрольная сумма не совпала — файл не сохранён');
+    }
+    const url=URL.createObjectURL(new Blob([buf],{type:'text/html'}));
+    const a=document.createElement('a');a.href=url;a.download='Учет_доходов_и_расходов_'+updInfo.versionName+'.html';
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
+    updStatus('Файл версии '+updInfo.versionName+' скачан. Откройте его вместо старого: данные подтянутся из облака после входа.');
+  }catch(e){updStatus('Ошибка загрузки: '+e.message)}
 }
 async function checkUpdate(silent){
   if(!U.url){U.url=updTargetUrl();saveU()}
@@ -605,9 +585,16 @@ async function checkUpdate(silent){
       if(view==='data')render();
       if(silent&&!updShown){updShown=true;alert('Доступно обновление приложения '+j.versionName+'. Раздел «Данные» → «Установить».')}
     }else if(!cur){
-      updInfo=j;
-      updStatus('Файл найден: версия '+j.versionName+' (код '+j.versionCode+'). Установка — только в приложении APK.');
-      if(!silent&&view==='data')render();
+      if(j.versionName&&verCmp(j.versionName,VERSION)>0&&j.htmlUrl){
+        updInfo=j;
+        updStatus('Доступна версия '+j.versionName+'. Нажмите «Скачать».');
+        if(view==='data')render();
+        if(silent&&!updShown){updShown=true;alert('Доступна новая версия '+j.versionName+'. Раздел «Данные» → «Скачать».')}
+      }else{
+        updInfo=null;
+        updStatus(silent?'':'У вас уже последняя версия ('+VERSION+')');
+        if(!silent&&view==='data')render();
+      }
     }else{
       updInfo=null;
       updStatus(silent?'':'У вас уже последняя версия ('+cur.name+')');
@@ -872,6 +859,7 @@ function mortSchedHTML(st){
   h+=`<div class="p">Строки до 17.11.2026 восстановлены по условиям кредита и трём досрочным погашениям, поэтому их суммы приблизительные. Итоговая строка за 17.11.2026, остаток и счётчики — по данным банка. Будущие платежи всегда считает приложение. Если дата 17-го выпадает на выходной, банк списывает в следующий рабочий день, проценты считаются до 17-го.</div></details>`;
   return h}
 function mortHTML(){
+  if(!mortReady(S.mortgage))return `<section class="card"><header><h2>Ипотека</h2></header><div class="p">Данные по ипотеке подтянутся из облака после входа («Данные» → «Общее хранение»).</div></section>`;
   const M=S.mortgage;if(!M)return '';
   const st=mStats(),L=M.loan,sv=savCalc(),kv=(a,b)=>`<div class="kv"><span>${a}</span><b>${b}</b></div>`,today=ymd(new Date());
   let h=`<details class="card sec" id="mort" ${mortOpen?'open':''}><summary><span class="nm2">Ипотека</span><span class="sub">остаток ${rub(st.bal)}</span></summary>`;
@@ -1037,11 +1025,11 @@ function cloudCard(){
   const inApp=!!(window.AndroidBridge&&window.AndroidBridge.installUpdate);
   const cv=inApp?appVersion():null;
   const fields=`<div class="opts">
-    <label class="col">Адрес базы: <input type="text" class="wide" data-cf="url" value="${esc(C.url||'')}" placeholder="https://…-default-rtdb…firebasedatabase.app"></label>
-    <label class="col">Web API-ключ: <input type="text" class="wide" data-cf="key" value="${esc(C.key||'')}" placeholder="AIza…"></label>
-    <label class="col">E-mail для входа: <input type="email" class="wide" data-cf="email" autocomplete="username" value="${esc(C.email||'')}" placeholder="name@example.com"></label>
+    <label class="col">Адрес базы: <input type="text" class="wide" data-cf="url" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(C.url||'')}" placeholder="https://…-default-rtdb…firebasedatabase.app"></label>
+    <label class="col">Web API-ключ: <input type="text" class="wide" data-cf="key" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(C.key||'')}" placeholder="AIza…"></label>
+    <label class="col">E-mail для входа: <input type="email" class="wide" data-cf="email" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="username" value="${esc(C.email||'')}" placeholder="name@example.com"></label>
     <label class="col">Пароль: <input type="password" class="wide" data-cf="pass" autocomplete="current-password" value="" placeholder="${C.email&&cloudTok?'вход выполнен (можно не вводить)':'пароль от аккаунта Firebase'}"></label>
-    <label class="col">Код семьи: <input type="text" class="wide" data-cf="room" value="${esc(C.room||'')}" placeholder="например, kirova33"></label>
+    <label class="col">Код семьи: <input type="text" class="wide" data-cf="room" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(C.room||'')}" placeholder="например, kirova33"></label>
   </div>`;
   let h=`<section class="card"><header><h2>Общее хранение (Firebase)</h2></header>`;
   if(cloudOn()){
@@ -1050,8 +1038,9 @@ function cloudCard(){
   }else{
     h+=`<div class="it" style="border-top:0">${fields}<div class="acts m"><button class="btn pri" data-act="clsave" style="flex:1">Подключить</button></div></div>`;
   }
-  if(inApp)h+=`<label class="sw"><span class="t">Автопроверка обновлений</span><input type="checkbox" data-sw="upd" ${U.auto!==false?'checked':''}></label>`;
+  h+=`<label class="sw"><span class="t">Автопроверка обновлений</span><input type="checkbox" data-sw="upd" ${U.auto!==false?'checked':''}></label>`;
   if(inApp&&updInfo&&cv&&(updInfo.versionCode|0)>cv.code)h+=`<div class="acts" style="padding-top:0"><button class="btn pri" style="flex:1" data-act="updinstall">Установить ${esc(updInfo.versionName||'')}</button></div>`;
+  if(!inApp&&updInfo&&updInfo.htmlUrl&&verCmp(updInfo.versionName,VERSION)>0)h+=`<div class="acts" style="padding-top:0"><button class="btn pri" style="flex:1" data-act="updhtml">Скачать ${esc(updInfo.versionName||'')}</button></div>`;
   h+=`<div class="p" id="syncst">${esc(lastSyncMsg||'')}</div>
   <div class="p" id="updst" style="padding-top:0">${esc(lastUpdMsg||'')}</div>
   </section>`;
@@ -1153,7 +1142,8 @@ document.addEventListener('click',e=>{
     if(!U.url){U.url=UPD_URL;saveU()}
     saveC();cloudEdit=false;syncNow(false)}
   else if(a==='cledit'){cloudEdit=!cloudEdit;render()}
-  else if(a==='synnow'){syncNow(false);if(window.AndroidBridge&&window.AndroidBridge.installUpdate)checkUpdate(false)}
+  else if(a==='synnow'){syncNow(false);checkUpdate(false)}
+  else if(a==='updhtml'){downloadHtml()}
   else if(a==='restoresel'){const v=($('#rsrc')||{}).value;if(v==='file')$('#file').click();else if(v==='local')restoreLocal();else if(v)restoreCloud(v)}
   else if(a==='theme'){setTheme(t.dataset.th);render()}
   else if(a==='updinstall'){if(window.AndroidBridge&&updInfo)AndroidBridge.installUpdate(JSON.stringify(updInfo))}
@@ -1219,7 +1209,7 @@ document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.tar
 render();
 if(cloudOn())setTimeout(()=>syncNow(true),1500);
 setInterval(()=>{if(cloudOn()&&!document.hidden&&!applyingRemote)syncNow(true)},60000);
-if(window.AndroidBridge&&U.url&&U.auto!==false)setTimeout(()=>checkUpdate(true),2500);
+if(U.url&&U.auto!==false)setTimeout(()=>checkUpdate(true),2500);
 </script>
 </body>
 </html>
