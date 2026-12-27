@@ -74,11 +74,11 @@ button { font: inherit; color: inherit; }
 #bg span {
   position: absolute;
   border-radius: 50%;
-  filter: blur(70px);
+  will-change: transform;
 }
-#bg .b1 { width: 46vmax; height: 46vmax; left: -12vmax; top: -14vmax; background: var(--blob-1); }
-#bg .b2 { width: 40vmax; height: 40vmax; right: -10vmax; top: 18vh; background: var(--blob-2); }
-#bg .b3 { width: 34vmax; height: 34vmax; left: 30vw; bottom: -18vmax; background: var(--blob-3); }
+#bg .b1 { width: 46vmax; height: 46vmax; left: -12vmax; top: -14vmax; background: radial-gradient(closest-side, var(--blob-1), transparent); }
+#bg .b2 { width: 40vmax; height: 40vmax; right: -10vmax; top: 18vh; background: radial-gradient(closest-side, var(--blob-2), transparent); }
+#bg .b3 { width: 34vmax; height: 34vmax; left: 30vw; bottom: -18vmax; background: radial-gradient(closest-side, var(--blob-3), transparent); }
 @media (prefers-reduced-motion: no-preference) {
   #bg .b1 { animation: drift1 26s ease-in-out infinite alternate; }
   #bg .b2 { animation: drift2 32s ease-in-out infinite alternate; }
@@ -97,7 +97,7 @@ button { font: inherit; color: inherit; }
   overflow-y: auto;
   padding: calc(20px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));
 }
-body.app-on #launcher { display: none; }
+body.app-on #launcher, body.app-on #bg { display: none; }
 .wrap {
   position: relative;
   z-index: 1;
@@ -328,12 +328,12 @@ body.app-on #appview { display: flex; }
   flex-direction: column;
   gap: 18px;
   background: linear-gradient(135deg, var(--a), var(--a2));
+  will-change: clip-path;
   color: #fff;
-  transform-origin: 0 0;
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 200ms ease-out;
+  transition: opacity 320ms ease;
 }
 #veil.on { opacity: 1; visibility: visible; pointer-events: auto; }
 #veil.fade { opacity: 0; }
@@ -342,9 +342,7 @@ body.app-on #appview { display: flex; }
   flex-direction: column;
   align-items: center;
   gap: 14px;
-  transition: opacity 200ms ease-out;
 }
-#veil.zooming .vbox { opacity: 0; }
 #veil .vtile {
   display: grid;
   place-items: center;
@@ -361,6 +359,9 @@ body.app-on #appview { display: flex; }
   padding: 0 20px;
 }
 .spinner {
+  position: absolute;
+  bottom: 18%;
+  left: calc(50% - 15px);
   display: none;
   width: 30px;
   height: 30px;
@@ -378,7 +379,7 @@ body.app-on #appview { display: flex; }
 @media (prefers-reduced-motion: reduce) {
   .card, .card.in { animation: none; opacity: 1; transition-duration: 1ms; }
   .card:hover, .go { transition-duration: 1ms; }
-  #veil, #veil .vbox, .go, .theme-btn, .back { transition-duration: 1ms; }
+  #veil, .go, .theme-btn, .back { transition-duration: 1ms; }
 }
 </style>
 </head>
@@ -440,10 +441,10 @@ body.app-on #appview { display: flex; }
     moon:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>'
   };
 
-  var EASE = 'cubic-bezier(.32,.72,.16,1)';
+  var EASE = 'cubic-bezier(.32,.72,0,1)';
   var REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var DUR = REDUCED ? 1 : 460;
-  var FADE = REDUCED ? 1 : 200;
+  var DUR = REDUCED ? 1 : 560;
+  var FADE = REDUCED ? 1 : 320;
   var LOAD_TIMEOUT = 8000;
   var SLOW_AFTER = 420;
 
@@ -534,9 +535,9 @@ body.app-on #appview { display: flex; }
     }
     cascade();
   }
-  function cascade() {
+  function cascade(skip) {
     for (var k in cards) {
-      cards[k].classList.remove('in');
+      if (k !== skip) cards[k].classList.remove('in');
     }
     void grid.offsetWidth;   // reflow: перезапуск каскада
     for (var j in cards) {
@@ -587,31 +588,34 @@ body.app-on #appview { display: flex; }
   }
 
   /* ---------- анимации ---------- */
-  function cardRect(key) {
-    var c = cards[key];
-    return c ? c.getBoundingClientRect() : null;
-  }
+  // Окно вуали, совпадающее с карточкой, и смещение значка к её центру.
   function cardBox(key) {
-    var r = cardRect(key);
-    if (!r) return null;
+    var c = cards[key];
+    if (!c) return null;
+    var r = c.getBoundingClientRect();
+    var W = window.innerWidth, H = window.innerHeight;
     return {
-      x: r.left, y: r.top,
-      sx: r.width / window.innerWidth,
-      sy: r.height / window.innerHeight
+      clip: 'inset(' + r.top + 'px ' + (W - r.right) + 'px ' + (H - r.bottom) + 'px ' + r.left + 'px round 18px)',
+      dx: r.left + r.width / 2 - W / 2,
+      dy: r.top + r.height / 2 - H / 2
     };
   }
+  var FULL = 'inset(0px 0px 0px 0px round 0px)';
   function setVeilColors(key) {
     veil.style.setProperty('--a', byKey[key].a);
     veil.style.setProperty('--a2', byKey[key].a2);
     veil.querySelector('[data-veil-icon]').innerHTML = ICONS[byKey[key].icon];
     veil.querySelector('[data-veil-name]').textContent = byKey[key].name;
   }
+  function cancelAnims() {
+    var list = [veil, veil.querySelector('.vbox')];
+    for (var i = 0; i < list.length; i++) {
+      list[i].getAnimations().forEach(function (a) { a.cancel(); });
+    }
+  }
   function resetVeil() {
-    var anims = veil.getAnimations ? veil.getAnimations() : [];
-    for (var i = 0; i < anims.length; i++) anims[i].cancel();
-    veil.style.transform = '';
-    veil.style.borderRadius = '';
-    veil.classList.remove('on', 'fade', 'zooming', 'slow');
+    cancelAnims();
+    veil.classList.remove('on', 'fade', 'slow');
   }
   function markCurrent(key) {
     for (var k in cards) {
@@ -619,9 +623,24 @@ body.app-on #appview { display: flex; }
       else { cards[k].removeAttribute('aria-current'); }
     }
   }
-  function veilRun(from, to) {
-    veil.getAnimations().forEach(function (a) { a.cancel(); });
-    return veil.animate([from, to], { duration: DUR, easing: EASE, fill: 'forwards' });
+  function veilRun(box, opening) {
+    cancelAnims();
+    var opts = { duration: DUR, easing: EASE, fill: 'both' };
+    var vbox = veil.querySelector('.vbox');
+    var small = box
+      ? { v: { clipPath: box.clip }, c: { transform: 'translate(' + box.dx + 'px,' + box.dy + 'px) scale(.62)' } }
+      : { v: { opacity: 0 }, c: { transform: 'scale(.9)' } };
+    var big = box
+      ? { v: { clipPath: FULL }, c: { transform: 'translate(0px,0px) scale(1)' } }
+      : { v: { opacity: 1 }, c: { transform: 'scale(1)' } };
+    var from = opening ? small : big;
+    var to = opening ? big : small;
+    var a = veil.animate([from.v, to.v], opts);
+    var c = vbox.animate([from.c, to.c], opts);
+    return Promise.all([a.finished, c.finished]);
+  }
+  function nextPaint() {
+    return new Promise(function (r) { requestAnimationFrame(function () { requestAnimationFrame(r); }); });
   }
   function delay(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
@@ -661,26 +680,19 @@ body.app-on #appview { display: flex; }
 
     var box = cardBox(key);
     setVeilColors(key);
-    veil.classList.add('on', 'zooming');
-    document.body.classList.add('app-on');   // под вуалью, полный экран после анимации
-    var loaded = loadApp(key);
-    var slowTimer = setTimeout(function () {
-      veil.classList.add('slow');
-    }, SLOW_AFTER);
+    veil.classList.add('on');
+    var slowTimer;
 
-    var anim;
-    if (box) {
-      anim = veilRun(
-        { transform: 'translate(' + box.x + 'px,' + box.y + 'px) scale(' + box.sx + ',' + box.sy + ')', borderRadius: '20px' },
-        { transform: 'translate(0px,0px) scale(1,1)', borderRadius: '0px' }
-      );
-    } else {
-      anim = veilRun({ opacity: 0 }, { opacity: 1 });
-    }
-
-    Promise.all([anim.finished, loaded]).then(function () {
+    // Загрузка тяжёлого файла начинается после анимации, чтобы она не дёргалась.
+    veilRun(box, true).then(function () {
+      document.body.classList.add('app-on');
+      slowTimer = setTimeout(function () { veil.classList.add('slow'); }, SLOW_AFTER);
+      return nextPaint();
+    }).then(function () {
+      return loadApp(key);
+    }).then(nextPaint).then(function () {
       clearTimeout(slowTimer);
-      veil.classList.remove('zooming', 'slow');
+      veil.classList.remove('slow');
       return fadeVeil();
     }).then(function () {
       backBtn.focus({ preventScroll: true });
@@ -703,25 +715,13 @@ body.app-on #appview { display: flex; }
     }
 
     setVeilColors(key);
-    veil.classList.add('on', 'zooming');
-    veil.style.borderRadius = '0px';
-    veil.getAnimations().forEach(function (a) { a.cancel(); });
+    cancelAnims();
+    veil.classList.add('on');
     document.body.classList.remove('app-on');   // лончер уже под вуалью
-    cascade();
+    var box = cardBox(key);   // измеряем до каскада
+    cascade(key);
 
-    var box = cardBox(key);
-    var anim;
-    if (box) {
-      anim = veilRun(
-        { transform: 'translate(0px,0px) scale(1,1)', borderRadius: '0px' },
-        { transform: 'translate(' + box.x + 'px,' + box.y + 'px) scale(' + box.sx + ',' + box.sy + ')', borderRadius: '18px' }
-      );
-    } else {
-      anim = veilRun({ opacity: 1 }, { opacity: 0 });
-    }
-
-    anim.finished.then(function () {
-      veil.classList.remove('zooming');
+    veilRun(box, false).then(function () {
       return fadeVeil();
     }).then(function () {
       if (key && cards[key]) cards[key].focus({ preventScroll: true });
