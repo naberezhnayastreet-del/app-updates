@@ -229,6 +229,53 @@ body.app-on #launcher, body.app-on #bg { display: none; }
   text-align: center;
 }
 
+/* ---------- история обновлений ---------- */
+.history {
+  margin-top: 24px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+}
+.history summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 20px;
+  font-weight: 650;
+  list-style: none;
+  cursor: pointer;
+  border-radius: 18px;
+}
+.history summary::-webkit-details-marker { display: none; }
+.history summary::after {
+  content: "";
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg);
+}
+.history[open] summary::after { transform: rotate(225deg); }
+.history ul { margin: 0; padding: 0 20px 8px; list-style: none; }
+.history li {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 4px 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.history time { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; padding-top: 2px; }
+.history .h-title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-weight: 600; }
+.history .dot { flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; background: var(--a); }
+.history p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+@media (max-width: 560px) {
+  .history li { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* ---------- кнопка темы ---------- */
 .theme-btn {
   display: grid;
@@ -396,6 +443,10 @@ body.app-on #appview { display: flex; }
       <button class="theme-btn" type="button" data-theme-toggle aria-label="Тёмная тема"></button>
     </header>
     <div class="grid" id="grid"></div>
+    <details class="history">
+      <summary>История обновлений</summary>
+      <ul id="history"></ul>
+    </details>
     <p class="hint">В приложении нажмите Esc или кнопку «Все приложения», чтобы вернуться к списку.</p>
   </div>
 </main>
@@ -430,6 +481,12 @@ body.app-on #appview { display: flex; }
     { key:'qr',     name:'QR-генератор',     file:'qr-generator_1.4_web.html',      ver:'v1.4',   desc:'Генерация QR-кодов, сохранённые записи и экспорт в CSV', icon:'qr',    a:'#0B5FFF', a2:'#4d8bff' },
     { key:'grafik', name:'Календарь смен',   file:'grafik_0.8.2.html',              ver:'v0.8.2', desc:'График смен, события и пометки по дням месяца',          icon:'cal',   a:'#6d5ae0', a2:'#9b8cff' },
     { key:'income', name:'Доходы и расходы', file:'income-and-expenses_1.8.2.html', ver:'v1.8.2', desc:'Учёт доходов и расходов, остатки по месяцам',            icon:'money', a:'#0f5c7a', a2:'#1793b4' }
+  ];
+  /* При каждом выпуске добавьте запись В НАЧАЛО списка. Старые записи не удалять. */
+  var HISTORY = [
+    { date:'2026-12-27', key:'qr',     ver:'v1.4',   text:'Обновление не откатывается при быстрой перезагрузке страницы.' },
+    { date:'2026-12-14', key:'income', ver:'v1.8.2', text:'Защита показаний счётчиков и защита от создания новой комнаты; HTML-версия обновляется через GitHub.' },
+    { date:'2026-12-03', key:'grafik', ver:'v0.8.2', text:'Местоположение для погоды запрашивается один раз, дальше по кнопке «Определить место».' }
   ];
   /* ================================================================= */
 
@@ -542,6 +599,23 @@ body.app-on #appview { display: flex; }
     void grid.offsetWidth;   // reflow: перезапуск каскада
     for (var j in cards) {
       cards[j].classList.add('in');
+    }
+  }
+
+  function buildHistory() {
+    var list = $('#history');
+    for (var i = 0; i < HISTORY.length; i++) {
+      var h = HISTORY[i];
+      var app = byKey[h.key];
+      var li = document.createElement('li');
+      li.innerHTML = '<time></time><div><div class="h-title"><span class="dot" aria-hidden="true"></span><span></span></div><p></p></div>';
+      var time = li.querySelector('time');
+      time.setAttribute('datetime', h.date);
+      time.textContent = h.date.split('-').reverse().join('.');
+      li.querySelector('.dot').style.setProperty('--a', app.a);
+      li.querySelector('.h-title span:last-child').textContent = app.name + ' ' + h.ver;
+      li.querySelector('p').textContent = h.text;
+      list.appendChild(li);
     }
   }
 
@@ -769,6 +843,7 @@ body.app-on #appview { display: flex; }
 
   /* ---------- старт ---------- */
   buildCards();
+  buildHistory();
 
   var initial = keyFromHash();
   if (initial) {
