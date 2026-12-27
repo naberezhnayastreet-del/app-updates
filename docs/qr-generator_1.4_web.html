@@ -5,7 +5,7 @@
 <script>
 /* загрузчик обновлений: если скачана более новая версия — страница подменяется ею до запуска приложения */
 (function(){
-  window.QR_VER='1.2';window.QR_KIND='html';window.QR_DB='https://qr-generator-4f47e-default-rtdb.firebaseio.com';
+  window.QR_VER='1.4';window.QR_KIND='html';window.QR_DB='https://qr-generator-4f47e-default-rtdb.firebaseio.com';
   function cmp(a,b){var x=String(a).split('.'),y=String(b).split('.'),n=Math.max(x.length,y.length);for(var i=0;i<n;i++){var p=parseInt(x[i]||'0',10)||0,q=parseInt(y[i]||'0',10)||0;if(p!==q)return p>q?1:-1}return 0}
   function g(k){try{return localStorage.getItem(k)}catch(e){return null}}
   function s(k,v){try{localStorage.setItem(k,v)}catch(e){}}
@@ -288,6 +288,13 @@ button.link,.kg button.link{text-align:start}
   .po-scanrow{flex-wrap:wrap}
   .po-scanrow input{flex-basis:100%}
 }
+
+#syncBox .sy-sec{border-top:1px solid var(--line);margin-top:14px;font-size:inherit}
+#syncBox .sy-sec>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;min-height:48px;padding:4px 2px;font-size:15px;font-weight:700;color:var(--ink)}
+#syncBox .sy-sec>summary::-webkit-details-marker{display:none}
+#syncBox .sy-sec>summary::after{content:"";flex:none;width:9px;height:9px;margin-inline-end:4px;border-inline-end:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .15s ease-out}
+#syncBox .sy-sec[open]>summary::after{transform:rotate(-135deg)}
+#syncBox .sy-sec .sy-body{padding:0 2px 8px;font-size:14px}
 </style>
 </head>
 <body>
@@ -443,6 +450,11 @@ button.link,.kg button.link{text-align:start}
     <div class="btns"><button type="button" id="syPush">Отправить данные в облако</button></div>
     <p class="sy-note">«Отправить данные» складывает данные этого устройства с облачными: ничего не удаляется (удалённые ранее записи могут вернуться). Нужно, если облако очистили или данные пропали.</p>
   </div>
+  <details class="sy-sec" id="secNames"><summary>Названия кнопок</summary><div class="sy-body">
+    <label for="nmOp">Первая кнопка (постоянное значение)</label><input type="text" id="nmOp" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Оператор">
+    <label for="nmCode">Вторая кнопка (постоянное значение)</label><input type="text" id="nmCode" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Код">
+    <p class="sy-note">До 14 символов. Пустое поле возвращает стандартное название. Названия хранятся на этом устройстве.</p>
+  </div></details>
   <div class="sy-ver"><b id="upVer"></b> <button type="button" id="upCheck">Проверить обновления</button><div id="upMsg" role="status"></div></div>
   <details class="sy-help"><summary>Как подготовить Firebase</summary>
     <ol>
@@ -3001,6 +3013,28 @@ function bindSlot(key,input,btn){
 }
 bindSlot('operator',el.valOp,el.btnOp);
 bindSlot('code',el.valCode,el.btnCode);
+/* названия кнопок постоянных значений (настройки) */
+var NAMES_KEY='qr-generator-slotnames-v1',slotNames={operator:'Оператор',code:'Код'};
+function applyNames(){
+  el.btnOp.textContent=slotNames.operator;el.btnCode.textContent=slotNames.code;
+  el.valOp.setAttribute('aria-label','Значение кнопки «'+slotNames.operator+'»');
+  el.valCode.setAttribute('aria-label','Значение кнопки «'+slotNames.code+'»');
+}
+(function(){
+  try{var s=JSON.parse(localStorage.getItem(NAMES_KEY)||'{}');
+    if(typeof s.operator==='string'&&s.operator.trim())slotNames.operator=s.operator.trim().slice(0,14);
+    if(typeof s.code==='string'&&s.code.trim())slotNames.code=s.code.trim().slice(0,14);}catch(e){}
+  var a=document.getElementById('nmOp'),b=document.getElementById('nmCode');
+  a.value=slotNames.operator;b.value=slotNames.code;applyNames();
+  function bind(inp,key,def){
+    inp.addEventListener('input',function(){
+      var v=inp.value.trim().slice(0,14);slotNames[key]=v||def;applyNames();
+      try{localStorage.setItem(NAMES_KEY,JSON.stringify(slotNames))}catch(e){}
+    });
+    inp.addEventListener('blur',function(){if(!inp.value.trim())inp.value=slotNames[key]});
+  }
+  bind(a,'operator','Оператор');bind(b,'code','Код');
+})();
 /* криптохвост марки: 01<GTIN14>21<серия7>[GS]93<4 символа> -> оставляем 01…21<серия7> (25 символов) */
 function stripCrypto(s){
   var m=/^(01\d{14}21[^\x1d]{7})\x1d?93[^\x1d]{4}$/.exec(s);
@@ -4352,7 +4386,7 @@ idbGet('kgu').then(function(a){
   var vv=document.getElementById('upVer');if(vv)vv.textContent='Версия '+VER+(KIND==='apk'?' (приложение)':(KIND==='exe'?' (Windows)':' (HTML)'));
   var bt=document.getElementById('upCheck');if(bt)bt.addEventListener('click',function(){check(true)});
   /* запуск прошёл без ошибок — снимаем отметку «пробная версия» */
-  setTimeout(function(){if(!window.__qrFail&&g('qr-upd-try')&&cmp(g('qr-upd-try'),VER)<=0)r('qr-upd-try')},5000);
+  setTimeout(function(){if(!window.__qrFail&&g('qr-upd-try')&&cmp(g('qr-upd-try'),VER)<=0)r('qr-upd-try')},800);
   setTimeout(function(){check(false)},4000);
   setInterval(function(){if(!document.hidden)check(false)},30*60*1000);
   document.addEventListener('visibilitychange',function(){if(!document.hidden)check(false)});
