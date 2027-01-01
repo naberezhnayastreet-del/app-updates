@@ -5,7 +5,7 @@
 <script>
 /* загрузчик обновлений: если скачана более новая версия — страница подменяется ею до запуска приложения */
 (function(){
-  window.QR_VER='1.5';window.QR_KIND='html';window.QR_DB='https://qr-generator-4f47e-default-rtdb.firebaseio.com';
+  window.QR_VER='1.6';window.QR_KIND='html';window.QR_DB='https://qr-generator-4f47e-default-rtdb.firebaseio.com';
   function cmp(a,b){var x=String(a).split('.'),y=String(b).split('.'),n=Math.max(x.length,y.length);for(var i=0;i<n;i++){var p=parseInt(x[i]||'0',10)||0,q=parseInt(y[i]||'0',10)||0;if(p!==q)return p>q?1:-1}return 0}
   function g(k){try{return localStorage.getItem(k)}catch(e){return null}}
   function s(k,v){try{localStorage.setItem(k,v)}catch(e){}}
@@ -340,6 +340,12 @@ input[type=file]::file-selector-button{font:inherit;font-weight:600;min-height:4
   button:not(.link,.gt,.to-top,[role=tab]):not(:disabled):active{scale:.96}
 }
 @media (prefers-reduced-motion:reduce){button{transition-property:background-color,border-color,color,box-shadow}}
+
+input[type=checkbox].locked{-webkit-appearance:none;appearance:none;width:18px;height:18px;margin:0;vertical-align:middle;border:1px solid #AEB6BF;border-radius:4px;background:#CDD3DA;cursor:not-allowed}
+#syChoose{max-width:380px;width:calc(100% - 32px)}
+#syChoose p{margin:0 0 12px}
+#syChoose button{display:block;width:100%;margin-top:8px;padding:10px 12px;text-align:center}
+#syChoose small{display:block;font-weight:400;font-size:12.5px;opacity:.75}
 </style>
 </head>
 <body>
@@ -3344,15 +3350,17 @@ function renderSaved(){
       var it=r.it,dup=cnt.get(it.text)>1;
       var cls=(it.id===editingId?' active':'')+(it.id===hiId?' fresh':'');
       return '<tr data-id="'+esc(it.id)+'"'+(cls?' class="'+cls.trim()+'"':'')+'>'+
-        '<td class="c"><input type="checkbox" data-act="rowcheck" aria-label="Отметить строку"'+(checkedS.has(it.id)?' checked':'')+'></td>'+
+        '<td class="c"><input type="checkbox" data-act="rowcheck" aria-label="Отметить строку"'+(sLocked(it)?' class="locked" aria-disabled="true"':(checkedS.has(it.id)?' checked':''))+'></td>'+
         '<td class="num">'+r.n+'</td>'+
         '<td class="t'+(dup?' dup" title="Повторяющееся значение (всего: '+cnt.get(it.text)+')':'')+'"><button class="link" data-act="open" title="Показать код">'+esc(it.text)+'</button></td>'+
         '<td class="nt"><input type="text" class="note" data-act="note" maxlength="100" value="'+esc(it.mark||'')+'" placeholder="Пометка" autocomplete="off" aria-label="Пометка"></td></tr>';
     }).join('')+'</tbody></table>';
   syncSelS();
 }
+function sLocked(it){return String(it.mark||'').trim()!==''}
 function syncSelS(){
-  var vis=filteredS(),n=vis.filter(function(r){return checkedS.has(r.it.id)}).length;
+  saved.forEach(function(i){if(sLocked(i))checkedS.delete(i.id)});
+  var vis=filteredS().filter(function(r){return !sLocked(r.it)}),n=vis.filter(function(r){return checkedS.has(r.it.id)}).length;
   el.sSelAll.checked=vis.length>0&&n===vis.length;
   el.sSelAll.indeterminate=n>0&&n<vis.length;
   el.sSelAll.disabled=!vis.length;
@@ -3365,9 +3373,16 @@ function rowItemS(node){
 el.sSearch.addEventListener('input',renderSaved);
 el.sWrap.addEventListener('input',function(e){
   var t=e.target;if(t.dataset.act!=='note')return;
-  var it=rowItemS(t);if(it){it.mark=t.value;persistS()}
+  var it=rowItemS(t);if(!it)return;
+  it.mark=t.value;persistS();
+  var c=t.closest('tr').querySelector('input[data-act=rowcheck]'),lock=sLocked(it);
+  c.classList.toggle('locked',lock);
+  if(lock){c.checked=false;c.setAttribute('aria-disabled','true')}else c.removeAttribute('aria-disabled');
+  syncSelS();
 });
 el.sWrap.addEventListener('click',function(e){
+  var cell=e.target.closest('td.c');
+  if(cell&&cell.querySelector('input.locked')){e.preventDefault();toast('Сначала удалите пометку');return}
   var b=e.target.closest('button[data-act=open]');if(!b)return;
   var it=rowItemS(b);if(it){setEditor(it);toast('Код создан')}
 });
@@ -3376,11 +3391,11 @@ el.sWrap.addEventListener('change',function(e){
   if(act==='rowcheck'){if(t.checked)checkedS.add(it.id);else checkedS.delete(it.id);syncSelS()}
 });
 el.sSelAll.addEventListener('change',function(){
-  filteredS().forEach(function(r){if(el.sSelAll.checked)checkedS.add(r.it.id);else checkedS.delete(r.it.id)});
+  filteredS().forEach(function(r){if(el.sSelAll.checked&&!sLocked(r.it))checkedS.add(r.it.id);else checkedS.delete(r.it.id)});
   renderSaved();
 });
 el.sDel.addEventListener('click',function(){
-  var ids=new Set(filteredS().filter(function(r){return checkedS.has(r.it.id)}).map(function(r){return r.it.id}));
+  var ids=new Set(filteredS().filter(function(r){return checkedS.has(r.it.id)&&!sLocked(r.it)}).map(function(r){return r.it.id}));
   if(!ids.size)return;
   if(!confirm('Удалить отмеченные строки: '+ids.size+'?'))return;
   var removed=[];
@@ -3618,7 +3633,7 @@ var sy={cfg:{api:'',db:'',email:'',refresh:'',uid:'',meta:{},dirty:{}},id:'',exp
 function syLoad(){
   try{
     var c=JSON.parse(localStorage.getItem(SYNC_KEY)||'{}');
-    ['api','db','email','refresh','uid'].forEach(function(k){if(typeof c[k]==='string')sy.cfg[k]=c[k]});
+    ['api','db','email','refresh','uid','prevUid'].forEach(function(k){if(typeof c[k]==='string')sy.cfg[k]=c[k]});
     if(c.meta&&typeof c.meta==='object')sy.cfg.meta=c.meta;
     if(c.dirty&&typeof c.dirty==='object')sy.cfg.dirty=c.dirty;
     if(c.last)sy.last=+c.last||0;
@@ -3664,7 +3679,7 @@ function syAuth(mode,email,pass){
     if(!r.ok)throw mkErr(authMsg(r));
     var j=r.json||{};
     if(!j.localId||!j.refreshToken)throw mkErr('Firebase вернул неожиданный ответ');
-    if(j.localId!==sy.cfg.uid){sy.cfg.meta={};sy.base=null;idbSet(SYNC_BASE,{}).catch(function(){})}
+    if(j.localId!==(sy.cfg.uid||sy.cfg.prevUid)){sy.cfg.meta={};sy.base=null;idbSet(SYNC_BASE,{}).catch(function(){})}
     sy.cfg.uid=j.localId;sy.cfg.refresh=j.refreshToken;sy.cfg.email=email;
     sy.id=j.idToken;sy.exp=Date.now()+(+j.expiresIn||3600)*1000;
     SY_NAMES.forEach(function(n){sy.cfg.dirty[n]=true});
@@ -3796,19 +3811,66 @@ var SY_COLL={
 function syBaseLoad(){
   if(sy.base)return Promise.resolve();
   return idbGet(SYNC_BASE).then(function(o){
-    sy.base={};SY_NAMES.forEach(function(n){sy.base[n]=new Map((o&&Array.isArray(o[n]))?o[n]:[])});
-  },function(){sy.base={};SY_NAMES.forEach(function(n){sy.base[n]=new Map()})});
+    sy.base={};/* нет записи в памяти — значит, этот раздел здесь ещё не синхронизировался (или память потеряна) */
+    SY_NAMES.forEach(function(n){if(o&&Array.isArray(o[n]))sy.base[n]=new Map(o[n])});
+  },function(){sy.base={}});
 }
 function syBaseSave(){
-  var o={};SY_NAMES.forEach(function(n){o[n]=Array.from(sy.base[n]||[])});
+  var o={};SY_NAMES.forEach(function(n){if(sy.base[n])o[n]=Array.from(sy.base[n])});
   return idbSet(SYNC_BASE,o).catch(function(){});
 }
 function syTyping(){var a=document.activeElement;return !!(a&&a.classList&&a.classList.contains('note'))}
 
+/* разделы, где записи могут быть удалёнными на других устройствах */
+var SY_ASK={list:'Список КГУ / КИТУ',saved:'Сохранённые данные',kgu:'КГУ и марки',po:'Приходные ордера',poacc:'Отметки приёмки'};
+function syExtra(n,loc,rem,restore){
+  var out=[],base=sy.base[n];
+  loc.forEach(function(v,k){
+    if(rem.has(k))return;
+    /* память есть и запись новая — это просто ещё не отправленное, спрашивать не о чем */
+    if(base&&!(restore&&base.has(k)))return;
+    out.push(k);
+  });
+  return out;
+}
+function syChoose(meta,restore){
+  var names=Object.keys(SY_ASK).filter(function(n){return SY_COLL[n]&&meta[n]!==undefined&&(restore||!sy.base[n])});
+  var found={},lines=[],total=0,chain=Promise.resolve();
+  names.forEach(function(n){
+    chain=chain.then(function(){return syDb('GET',n)}).then(function(obj){
+      var c=syExtra(n,SY_COLL[n].get(),syToMap(obj),restore).length;
+      if(c){found[n]=true;total+=c;lines.push(SY_ASK[n]+': '+c)}
+    });
+  });
+  return chain.then(function(){
+    if(!total)return null;
+    return syAskBox(total,lines).then(function(take){
+      if(take==='later'){var e=mkErr('приостановлено — нажмите «Синхронизировать»');e.later=true;throw e}
+      return {take:take,names:found};
+    });
+  });
+}
+function syAskBox(total,lines){
+  return new Promise(function(res){
+    var d=document.createElement('dialog');d.id='syChoose';
+    d.innerHTML='<p><b>На этом устройстве есть записи, которых нет в облаке: '+total+'.</b></p><p>'+lines.map(esc).join('<br>')+'</p>'+
+      '<button type="button" data-v="cloud">Взять из облака<small>лишние удалятся с этого устройства</small></button>'+
+      '<button type="button" data-v="send">Отправить в облако<small>записи появятся на всех устройствах</small></button>'+
+      '<button type="button" data-v="later">Позже<small>ничего не менять</small></button>';
+    d.addEventListener('cancel',function(e){e.preventDefault()});
+    d.addEventListener('click',function(e){
+      var b=e.target.closest('button[data-v]');if(!b)return;
+      d.close();d.remove();res(b.dataset.v);
+    });
+    document.body.appendChild(d);d.showModal();
+  });
+}
 function syRun(force,restore){
   var changedAny=false,skipped=false,pushed=false,restored=false;
   return syToken(false).then(syBaseLoad).then(function(){return syDb('GET','meta')}).then(function(mr){
-    var meta=mr&&typeof mr==='object'?mr:{},chain=Promise.resolve();
+    var meta=mr&&typeof mr==='object'?mr:{};
+    return syChoose(meta,restore).then(function(choice){
+    var chain=Promise.resolve();
     SY_NAMES.forEach(function(n){
       chain=chain.then(function(){
         if(!(force||restore||sy.cfg.dirty[n]||meta[n]!==sy.cfg.meta[n]))return;
@@ -3816,11 +3878,19 @@ function syRun(force,restore){
         sy.cfg.dirty[n]=false;
         return syDb('GET',n).then(function(obj){
           var C=SY_COLL[n],rem=syToMap(obj),loc=C.get();
+          /* что считать лишним, выясняем до того, как «Отправить данные» обнулит память */
+          var had=sy.base[n],extra=choice&&choice.names[n]?syExtra(n,loc,rem,restore):[];
           /* облако потеряло данные (метка есть у нас, но пропала в облаке) или нажато «Отправить данные»:
              «последнее общее состояние» считаем пустым — тогда ничего не удаляется, а свои и облачные записи складываются */
           var lost=meta[n]===undefined&&sy.cfg.meta[n]!==undefined&&(sy.base[n]&&sy.base[n].size>0);
           if(restore||lost){sy.base[n]=new Map();if(lost)restored=true}
-          var mg=syMerge(sy.base[n]||new Map(),loc,rem);
+          var base=sy.base[n]||new Map();
+          if(extra.length&&choice.take==='cloud'){
+            /* «Взять из облака»: лишние записи считаем удалёнными */
+            if(!had||!restore)base=new Map(loc);
+            else{base=new Map();extra.forEach(function(k){base.set(k,loc.get(k))})}
+          }
+          var mg=syMerge(base,loc,rem);
           if(mg.changedLocal){C.apply(mg.res);changedAny=true}
           var keys=Object.keys(mg.up),tok=keys.length?syTok():null;
           return (keys.length?syPush(n,mg.up,tok):Promise.resolve()).then(function(){
@@ -3832,6 +3902,7 @@ function syRun(force,restore){
       });
     });
     return chain;
+    });
   }).then(function(){
     return syBaseSave();
   }).then(function(){
@@ -3841,6 +3912,8 @@ function syRun(force,restore){
 }
 function syncNow(force,restore){
   if(!syOn()){syState('off');return Promise.resolve()}
+  if(force===true)sy.hold=false;
+  if(sy.hold)return Promise.resolve();
   if(sy.busy){sy.again=true;return Promise.resolve()}
   sy.busy=true;syState('busy');
   return syRun(force===true,restore===true).then(function(r){
@@ -3853,7 +3926,8 @@ function syncNow(force,restore){
     if(sy.again){sy.again=false;setTimeout(function(){syncNow(false)},300)}
   },function(e){
     sy.busy=false;sy.again=false;
-    if(e.net)syState('net',e.message);
+    if(e.later){sy.hold=true;syState('err',e.message)}
+    else if(e.net)syState('net',e.message);
     else if(e.login){syState('login',e.message)}
     else syState('err',e.message||'Ошибка синхронизации');
   });
@@ -3910,8 +3984,8 @@ function syWire(){
   $('#syNow').addEventListener('click',function(){syncNow(true)});
   $('#syPush').addEventListener('click',function(){syncNow(true,true)});
   $('#syOut').addEventListener('click',function(){
-    sy.cfg.refresh='';sy.cfg.uid='';sy.id='';sy.cfg.meta={};sy.base=null;sy.cfg.dirty={};sySave();
-    idbSet(SYNC_BASE,{}).catch(function(){});
+    if(sy.cfg.uid)sy.cfg.prevUid=sy.cfg.uid;
+    sy.cfg.refresh='';sy.cfg.uid='';sy.id='';sy.cfg.dirty={};sy.hold=false;sySave();
     syState('off');syOpen();
   });
   el.valOp.addEventListener('input',function(){syDirty('slots')});
@@ -3968,10 +4042,22 @@ function poDamaged(n){
   var e=n.toExponential(14).split('e'),d=e[0].replace('.','').replace('-','');
   return d+new Array(Math.max(0,+e[1]+1-d.length)+1).join('*');
 }
+/* выгрузка .xls прямо из Crystal: значения разнесены по столбцам — сдвигаем их в начало строки */
+function poCompact(rows){
+  var wide=rows.some(function(r){return r.slice(2).some(function(c){return String(c).trim()==='Кол-во марок'})});
+  if(!wide)return rows;
+  var out=rows.map(function(r){return r.filter(function(c){return c!==''&&c!=null})});
+  out.forEach(function(r,i){
+    if(String(r[0]).trim()!=='Линия ПО')return;
+    var next=out[i+1];
+    if(next&&next.length===1)r[4]=next[0];
+  });
+  return out;
+}
 function poParse(fname,buf){
   var wb=XLSX.read(buf,{type:'array'}),out=[];
   wb.SheetNames.forEach(function(sn){
-    var rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:''});
+    var rows=poCompact(XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:''}));
     var no='',lines=[],pals=[],cl=null,cp=null,warn=[];
     rows.forEach(function(r){
       var a=cellStr(r[0]),b=cellStr(r[1]),m;
@@ -4197,7 +4283,7 @@ function poHitHtml(h,v,auto){
     if(acc)btn=(ts===undefined?'<button class="primary" data-act="pfbox" data-on="1">Принять коробку</button>':'<button data-act="pfbox" data-on="0">Снять приёмку</button>');
   }
   if(diff){cls='warn';tx='<b>Код из другого ордера (выбран ПО '+esc(poSel.o)+').</b><br>'+tx}
-  return '<div class="po-hit '+cls+'" data-i="'+poHit_i(h)+'">'+tx+'<div class="b">'+(acc?btn+'<button data-act="pfqr" data-v="'+esc(v)+'">Показать QR</button>':'')+'<button data-act="pfgo">'+(acc?'Перейти':'Определить')+'</button></div></div>';
+  return '<div class="po-hit '+cls+'" data-i="'+poHit_i(h)+'">'+tx+'<div class="b">'+(acc?btn+'<button data-act="pfqr" data-v="'+esc(v)+'">Показать QR</button>':'')+'<button data-act="pfgo">'+(acc?'Перейти':'Показать')+'</button></div></div>';
 }
 function poHit_i(h){return h.o.replace(/"/g,'')+'|'+h.pi+'|'+h.bi}
 function poFindCode(raw,fromBtn,noAuto){
