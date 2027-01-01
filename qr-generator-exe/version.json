@@ -1,8 +1,8 @@
 {
   "app": "qr-generator-exe",
-  "versionName": "0.7",
-  "webUrl": "https://raw.githubusercontent.com/naberezhnayastreet-del/app-updates/main/qr-generator-exe/qr-generator_0.7_web.html",
-  "webSha256": "397d45185e0d1cf4f1fec8516424d3d685a3819b597eae2789231064a7334f29",
-  "webN": 822193,
-  "webH": "d5bc9b0"
+  "versionName": "0.8",
+  "webUrl": "https://raw.githubusercontent.com/naberezhnayastreet-del/app-updates/main/qr-generator-exe/qr-generator_0.8_web.html",
+  "webSha256": "16bba71af4a6ac230937448199659448c9661def9414d5099c50d31c909c298b",
+  "webN": 826685,
+  "webH": "169144ba"
 }
